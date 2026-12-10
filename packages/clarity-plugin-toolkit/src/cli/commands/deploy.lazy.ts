@@ -15,6 +15,7 @@ import { isInteractive } from '../../util/isInteractive.ts'
 import type { Options } from './deploy.ts'
 import z from 'zod'
 import { inspect } from 'util'
+import { isHostThisMachine } from '../../util/isHostThisMachine.ts'
 
 const ErrorResponseSchema = z.object({
   error: z.string().optional(),
@@ -39,11 +40,9 @@ export async function handler({
   const clarityUrl = await getClarityUrl()
   if (
     env?.includes('development') &&
-    !/^(0\.0\.0\.0|localhost|192\.168\.\d+\.\d+)$/.test(
-      new URL(clarityUrl).hostname
-    ) &&
+    !(await isHostThisMachine(new URL(clarityUrl).hostname)) &&
     !(await confirm(
-      chalk`{yellow ⚠️  Development mode build was requested (via {bold --env development} or {bold CLARITY_PLUGIN_TOOLKIT_ENV=development} in {bold .env}) but you appear to be deploying to production!  Do you want to continue?}`,
+      chalk`{yellow ⚠️  Development mode build was requested (via {bold --env development} or {bold CLARITY_PLUGIN_TOOLKIT_ENV=development} in {bold .env}) but you appear to be deploying to production or another machine!  Do you want to continue?}`,
       { initial: false, valueIfNotInteractive: false }
     ))
   ) {
